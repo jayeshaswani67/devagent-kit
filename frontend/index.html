@@ -1,0 +1,462 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>DevAgent - Code Review</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>
+        body {
+            font-family: Inter, -apple-system, BlinkMacSystemFont,
+                "Segoe UI", sans-serif;
+            background: #ffffff;
+            color: #18181b;
+        }
+
+        textarea {
+            font-family: Consolas, monospace;
+            resize: vertical;
+            tab-size: 4;
+        }
+
+        .finding {
+            animation: appear .25s ease;
+        }
+
+        @keyframes appear {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Navbar -->
+    <header class="border-b border-gray-200 bg-white">
+        <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold">
+                    D
+                </div>
+
+                <div>
+                    <h1 class="font-bold text-lg tracking-tight">DevAgent</h1>
+                    <p class="text-xs text-gray-500">AI Developer Toolkit</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 text-sm">
+                <span id="statusDot" class="w-2 h-2 bg-yellow-500 rounded-full"></span>
+                <span id="apiStatus" class="text-gray-500">Connecting...</span>
+            </div>
+
+        </div>
+    </header>
+
+
+    <!-- Main -->
+    <main class="max-w-7xl mx-auto px-6 py-10">
+
+        <!-- Heading -->
+        <section class="mb-9">
+
+            <p class="text-sm font-medium text-blue-600 mb-2">
+                DEVELOPER WORKSPACE
+            </p>
+
+            <h2 class="text-3xl font-bold tracking-tight">
+                AI Code Review
+            </h2>
+
+            <p class="text-gray-500 mt-2">
+                Analyze your source code and identify potential security issues.
+            </p>
+
+        </section>
+
+
+        <!-- Stats -->
+        <section class="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-8">
+
+            <div class="border border-gray-200 rounded-xl p-5">
+                <p class="text-sm text-gray-500">Total Findings</p>
+                <h3 id="totalFindings" class="text-3xl font-bold mt-3">0</h3>
+                <p class="text-xs text-gray-400 mt-1">Latest review</p>
+            </div>
+
+            <div class="border border-gray-200 rounded-xl p-5">
+                <p class="text-sm text-gray-500">High Severity</p>
+                <h3 id="highFindings" class="text-3xl font-bold mt-3 text-red-600">0</h3>
+                <p class="text-xs text-gray-400 mt-1">Requires attention</p>
+            </div>
+
+            <div class="border border-gray-200 rounded-xl p-5">
+                <p class="text-sm text-gray-500">Analysis Engine</p>
+                <h3 class="text-xl font-semibold mt-3 text-green-600">Active</h3>
+                <p class="text-xs text-gray-400 mt-1">Rule-based scanner</p>
+            </div>
+
+        </section>
+
+
+        <!-- Editor and Results -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+            <!-- Code Editor -->
+            <div class="border border-gray-200 rounded-xl overflow-hidden">
+
+                <div class="px-5 py-4 border-b border-gray-200 flex items-center justify-between">
+
+                    <div>
+                        <h3 class="font-semibold">Source Code</h3>
+                        <p class="text-xs text-gray-500 mt-1">Enter your code</p>
+                    </div>
+
+                    <select id="language"
+                        class="border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white outline-none">
+                        <option value="python">Python</option>
+                        <option value="javascript">JavaScript</option>
+                        <option value="typescript">TypeScript</option>
+                        <option value="java">Java</option>
+                        <option value="csharp">C#</option>
+                    </select>
+
+                </div>
+
+                <div class="p-5">
+
+                    <textarea
+                        id="codeInput"
+                        rows="16"
+                        spellcheck="false"
+                        placeholder="# Paste your source code here..."
+                        class="w-full text-sm text-gray-700 outline-none leading-7"
+                    ></textarea>
+
+                </div>
+
+                <div class="border-t border-gray-200 px-5 py-4 flex justify-between items-center">
+
+                    <button onclick="loadExample()"
+                        class="text-sm text-gray-500 hover:text-gray-900">
+                        Load example
+                    </button>
+
+                    <button
+                        id="reviewBtn"
+                        onclick="reviewCode()"
+                        class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-lg text-sm font-medium disabled:opacity-50">
+
+                        Analyze Code →
+
+                    </button>
+
+                </div>
+
+            </div>
+
+
+            <!-- Results -->
+            <div class="border border-gray-200 rounded-xl overflow-hidden">
+
+                <div class="px-5 py-4 border-b border-gray-200">
+                    <h3 class="font-semibold">Review Results</h3>
+                    <p class="text-xs text-gray-500 mt-1">
+                        Detected issues and recommendations
+                    </p>
+                </div>
+
+                <div id="resultContent" class="p-5 min-h-[440px]">
+
+                    <div class="flex flex-col items-center justify-center text-center min-h-[390px]">
+
+                        <div class="w-14 h-14 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-2xl mb-4">
+                            ⌘
+                        </div>
+
+                        <h3 class="font-semibold">No analysis yet</h3>
+
+                        <p class="text-sm text-gray-500 mt-2 max-w-xs">
+                            Submit your source code to see security findings and recommendations.
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- Footer -->
+        <footer class="mt-12 border-t border-gray-200 pt-6 flex flex-wrap justify-between gap-3 text-xs text-gray-400">
+
+            <p>DevAgent Kit © 2026</p>
+            <p>AI-powered developer assistant</p>
+
+        </footer>
+
+    </main>
+
+
+<script>
+
+    const API_URL = "http://127.0.0.1:8000";
+
+    const codeInput = document.getElementById("codeInput");
+    const resultContent = document.getElementById("resultContent");
+    const reviewBtn = document.getElementById("reviewBtn");
+
+
+    // API connection check
+    async function checkAPI() {
+
+        const status = document.getElementById("apiStatus");
+        const dot = document.getElementById("statusDot");
+
+        try {
+
+            const response = await fetch(`${API_URL}/health`);
+
+            if (!response.ok) {
+                throw new Error("API unavailable");
+            }
+
+            status.textContent = "API Connected";
+            dot.className = "w-2 h-2 bg-green-500 rounded-full";
+
+        } catch (error) {
+
+            status.textContent = "API Offline";
+            dot.className = "w-2 h-2 bg-red-500 rounded-full";
+
+        }
+
+    }
+
+
+    // Example
+    function loadExample() {
+
+        document.getElementById("language").value = "python";
+
+        codeInput.value = `user_input = input("Enter expression: ")
+
+result = eval(user_input)
+
+api_key = "example_secret_key_123456"
+
+print(result)`;
+
+    }
+
+
+    // Code review API
+    async function reviewCode() {
+
+        const code = codeInput.value.trim();
+
+        const language = document.getElementById("language").value;
+
+        if (!code) {
+            alert("Please enter some code.");
+            return;
+        }
+
+        reviewBtn.disabled = true;
+        reviewBtn.textContent = "Analyzing...";
+
+        resultContent.innerHTML = `
+            <div class="flex flex-col items-center justify-center min-h-[390px]">
+                <div class="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+                <p class="text-sm text-gray-500 mt-4">Analyzing source code...</p>
+            </div>
+        `;
+
+        try {
+
+            const response = await fetch(`${API_URL}/api/v1/review/`, {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    code: code,
+                    language: language
+                })
+
+            });
+
+            if (!response.ok) {
+
+                const errorText = await response.text();
+                throw new Error(`HTTP ${response.status}: ${errorText}`);
+
+            }
+
+            const data = await response.json();
+
+            renderResults(data);
+
+        } catch (error) {
+
+            resultContent.innerHTML = `
+                <div class="bg-red-50 border border-red-200 rounded-xl p-5">
+                    <h3 class="font-semibold text-red-700">API Request Failed</h3>
+                    <p class="text-sm text-red-600 mt-2 break-words">
+                        ${escapeHTML(error.message)}
+                    </p>
+                    <p class="text-xs text-gray-500 mt-3">
+                        Check the FastAPI server and CORS configuration.
+                    </p>
+                </div>
+            `;
+
+        } finally {
+
+            reviewBtn.disabled = false;
+            reviewBtn.textContent = "Analyze Code →";
+
+        }
+
+    }
+
+
+    // Render results
+    function renderResults(data) {
+
+        const findings = data.findings || [];
+
+        const highCount = findings.filter(
+            item => item.severity.toLowerCase() === "high"
+        ).length;
+
+        document.getElementById("totalFindings").textContent =
+            data.total_findings ?? findings.length;
+
+        document.getElementById("highFindings").textContent =
+            highCount;
+
+
+        if (findings.length === 0) {
+
+            resultContent.innerHTML = `
+                <div class="flex flex-col items-center justify-center min-h-[390px] text-center">
+                    <div class="text-4xl text-green-600 mb-4">✓</div>
+                    <h3 class="font-semibold">No findings detected</h3>
+                    <p class="text-sm text-gray-500 mt-2">
+                        No issues were found by the current rule engine.
+                    </p>
+                </div>
+            `;
+
+            return;
+
+        }
+
+
+        resultContent.innerHTML = `
+
+            <div class="flex items-center justify-between mb-5">
+
+                <h3 class="font-semibold text-sm">
+                    ${findings.length} Findings
+                </h3>
+
+                <span class="text-xs text-red-600">
+                    ${highCount} High Severity
+                </span>
+
+            </div>
+
+            <div class="space-y-4">
+
+                ${findings.map(item => {
+
+                    const severity = item.severity.toLowerCase();
+
+                    const color = severity === "high"
+                        ? "red"
+                        : severity === "medium"
+                        ? "amber"
+                        : "blue";
+
+                    return `
+
+                        <div class="finding border border-gray-200 rounded-xl p-4">
+
+                            <div class="flex justify-between items-start gap-3">
+
+                                <h4 class="font-semibold text-sm">
+                                    ${escapeHTML(item.title)}
+                                </h4>
+
+                                <span class="text-xs font-medium px-2 py-1 rounded bg-${color}-50 text-${color}-700 whitespace-nowrap">
+                                    ${escapeHTML(item.severity)}
+                                </span>
+
+                            </div>
+
+                            <p class="text-sm text-gray-600 mt-3">
+                                ${escapeHTML(item.message)}
+                            </p>
+
+                            <p class="text-xs text-gray-400 mt-3">
+                                Line ${Number(item.line)} · ${escapeHTML(item.category)}
+                            </p>
+
+                            <div class="bg-gray-50 rounded-lg p-3 mt-4">
+
+                                <p class="text-xs font-semibold text-gray-700 mb-1">
+                                    Recommended Fix
+                                </p>
+
+                                <p class="text-sm text-gray-600">
+                                    ${escapeHTML(item.recommendation)}
+                                </p>
+
+                            </div>
+
+                        </div>
+
+                    `;
+
+                }).join("")}
+
+            </div>
+
+        `;
+
+    }
+
+
+    // Prevent HTML injection from source data
+    function escapeHTML(value) {
+
+        return String(value).replace(/[&<>"']/g, char => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        })[char]);
+
+    }
+
+
+    checkAPI();
+
+</script>
+
+</body>
+</html>
